@@ -7905,14 +7905,43 @@ input:checked + .slider:before {
    WELCOME SCREEN, ACCOUNTS, PRIVATE REPORTS & MOD MENU
    ============================================================================ */
 
-/* Cleaner Top Navigation & Visual Breathing Room */
+/* Cleaner Top Navigation & Visual Breathing Room (No wrapping or right-edge clipping) */
 #top-nav {
-  padding: 0 20px;
-  gap: 12px;
+  padding: 0 16px;
+  gap: 10px;
+  min-height: 60px;
+}
+
+#top-nav .nav-brand {
+  flex-shrink: 0;
+  gap: 9px;
+}
+
+#top-nav .brand-label {
+  white-space: nowrap;
+}
+
+#top-nav .brand-title {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+}
+
+#top-nav .brand-sub {
+  font-size: 9px;
+  letter-spacing: 1.1px;
+  white-space: nowrap;
+}
+
+#top-nav nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
 }
 
 #top-nav .nav-tabs {
-  gap: 4px;
+  gap: 2px;
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
@@ -7920,17 +7949,24 @@ input:checked + .slider:before {
 #top-nav .nav-tabs::-webkit-scrollbar { display: none; }
 
 #top-nav .nav-tab-btn {
-  padding: 7px 11px;
-  font-size: 11px;
-  letter-spacing: 0.9px;
+  padding: 6px 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.7px;
   white-space: nowrap;
 }
 
 #top-nav .nav-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
+}
+
+#top-nav .nav-pill-btn {
+  padding: 5px 9px;
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
 }
 
 .hero-cta-row {

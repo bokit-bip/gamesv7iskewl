@@ -1408,18 +1408,18 @@
   window.getGamesV7ApiOrigin = getGamesV7ApiOrigin;
 
   function getProxyServerOrigin() {
-    const gv7 = getGamesV7ApiOrigin();
-    if (gv7) return gv7;
     try {
       const relay = (localStorage.getItem('gamesv7_bokitcord_relay') || '').trim().replace(/\/+$/, '');
       if (relay) return relay;
     } catch (e) {}
-    return '';
+    const gv7 = getGamesV7ApiOrigin();
+    if (gv7) return gv7;
+    return 'https://pop-leave.tailcb4af7.ts.net';
   }
 
-  // Wisp Multi-Server Registry (Games V7 Native first — independent of BokitCord)
+  // Wisp Multi-Server Registry (BokitCord Primary + Public Mirrors)
   const DEFAULT_WISP_SERVERS = [
-    { id: 'local', name: 'Games V7 Native Gateway', url: `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host || 'localhost:8080'}/wisp/`, pingUrl: '/wisp/ping', tag: 'GAMES V7' },
+    { id: 'local', name: 'BokitCord Relay (Official)', url: 'wss://pop-leave.tailcb4af7.ts.net/wisp/', pingUrl: '/api/gamesv7/wisp/ping', tag: 'BOKITCORD' },
     { id: 'mercury', name: 'Mercury Workshop', url: 'wss://wisp.mercurywork.shop/', tag: 'COMMUNITY' },
     { id: 'ruby', name: 'Ruby Network', url: 'wss://ruby.rubynetwork.co/wisp/', tag: 'MIRROR' },
     { id: 'tomp', name: 'Tomp Edge Network', url: 'wss://tomp.app/wisp/', tag: 'MIRROR' },
@@ -1483,19 +1483,12 @@
     if (frame) {
       frame.style.display = 'block';
       const gatewaySelect = document.getElementById('proxy-gateway-select');
-      const chosenGateway = gatewaySelect ? gatewaySelect.value : 'gamesv7';
+      const chosenGateway = gatewaySelect ? gatewaySelect.value : 'bokit';
       const serverOrigin = getProxyServerOrigin();
 
       let proxyLaunchUrl = '';
-      if (chosenGateway === 'gamesv7') {
-        proxyLaunchUrl = serverOrigin
-          ? `${serverOrigin}/browser/gateway?url=${encodeURIComponent(target)}`
-          : `https://tomp.app/service/${encodeURIComponent(target)}`;
-      } else if (chosenGateway === 'bokit') {
-        const relay = (localStorage.getItem('gamesv7_bokitcord_relay') || '').trim().replace(/\/+$/, '');
-        proxyLaunchUrl = relay
-          ? `${relay}/browser/gateway?url=${encodeURIComponent(target)}`
-          : (serverOrigin ? `${serverOrigin}/browser/gateway?url=${encodeURIComponent(target)}` : `https://tomp.app/service/${encodeURIComponent(target)}`);
+      if (chosenGateway === 'bokit' || chosenGateway === 'gamesv7') {
+        proxyLaunchUrl = `${serverOrigin}/api/gamesv7/proxy?url=${encodeURIComponent(target)}`;
       } else if (chosenGateway === 'ruby') {
         proxyLaunchUrl = `https://ruby.rubynetwork.co/service/${encodeURIComponent(target)}`;
       } else if (chosenGateway === 'mercury') {
@@ -1661,9 +1654,9 @@
         finish(false, 'Timeout');
       }, 3500);
 
-      // Prefer fast HTTP ping endpoint if hosted on Games V7 backend
-      if (server.pingUrl && getGamesV7ApiOrigin()) {
-        fetch(`${getGamesV7ApiOrigin()}${server.pingUrl}`, { method: 'GET', cache: 'no-store' })
+      // Prefer fast HTTP ping endpoint via BokitCord / Games V7 origin
+      if (server.pingUrl && getProxyServerOrigin()) {
+        fetch(`${getProxyServerOrigin()}${server.pingUrl}`, { method: 'GET', cache: 'no-store' })
           .then(res => {
             clearTimeout(timer);
             if (res.ok) finish(true, 'OK');

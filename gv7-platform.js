@@ -47,18 +47,41 @@
     presenceSid: '',
   };
 
+  const BOKITCORD_GV7_API = 'https://pop-leave.tailcb4af7.ts.net/api/gamesv7';
+
   function apiBase() {
-    if (typeof window.getGamesV7ApiOrigin === 'function') {
-      return window.getGamesV7ApiOrigin();
-    }
     try {
       const custom = (localStorage.getItem('gamesv7_api_origin') || '').trim().replace(/\/+$/, '');
       if (custom) return custom;
     } catch (e) {}
-    if (window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:')) {
-      return window.location.origin;
+    try {
+      const origin = window.location.origin;
+      if (
+        origin &&
+        origin !== 'null' &&
+        !origin.startsWith('file:') &&
+        !origin.includes('jsdelivr.net') &&
+        !origin.includes('github.io')
+      ) {
+        return origin;
+      }
+    } catch (e) {}
+    // When running from cdn.jsdelivr.net/index.svg or offline file, rely on BokitCord's /api/gamesv7 backend
+    try {
+      const relay = (localStorage.getItem('gamesv7_bokitcord_relay') || '').trim().replace(/\/+$/, '');
+      if (relay) return `${relay}/api/gamesv7`;
+    } catch (e) {}
+    return BOKITCORD_GV7_API;
+  }
+
+  function resolveApiUrl(path) {
+    const base = apiBase();
+    if (!base) return path;
+    // If base already ends with /api/gamesv7, map /api/foo -> .../api/gamesv7/foo
+    if (base.endsWith('/api/gamesv7') && path.startsWith('/api/')) {
+      return `${base}${path.slice(4)}`;
     }
-    return '';
+    return `${base}${path}`;
   }
 
   function esc(str) {
@@ -85,7 +108,6 @@
   }
 
   async function apiFetch(path, options = {}) {
-    const base = apiBase();
     const headers = { ...(options.headers || {}) };
     if (platformState.token && !headers.Authorization) {
       headers.Authorization = `Bearer ${platformState.token}`;
@@ -94,7 +116,7 @@
       headers['Content-Type'] = 'application/json';
       options = { ...options, body: JSON.stringify(options.body) };
     }
-    const res = await fetch(`${base}${path}`, { ...options, headers });
+    const res = await fetch(resolveApiUrl(path), { ...options, headers });
     let data = null;
     try {
       data = await res.json();
@@ -202,7 +224,7 @@
     });
     window.addEventListener('pagehide', () => {
       try {
-        const url = `${apiBase()}/api/presence/leave`;
+        const url = resolveApiUrl('/api/presence/leave');
         const payload = JSON.stringify({ sessionId: platformState.presenceSid });
         if (navigator.sendBeacon) {
           navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));

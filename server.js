@@ -1047,26 +1047,31 @@ const server = http.createServer(async (req, res) => {
     }
 
     // =========================================================================
-    // 9. INDEPENDENT WEB PROXY GATEWAY & WISP PING
+    // 9. WEB PROXY GATEWAY & WISP PING (Relayed to BokitCord, local fallback if offline)
     // =========================================================================
-    if (reqPath === '/wisp/ping' || reqPath === '/wisp') {
-      const isHttps = req.headers['x-forwarded-proto'] === 'https';
-      return sendJson(req, res, 200, {
-        status: 'online',
-        service: 'Games V7 Proxy & Wisp Gateway',
-        protocol: 'http-gateway+wisp',
-        wispUrl: `${isHttps ? 'wss' : 'ws'}://${req.headers.host || `localhost:${PORT}`}/wisp/`,
-        timestamp: new Date().toISOString(),
-        uptime: Math.round(process.uptime()),
+    if (reqPath === '/wisp/ping' || reqPath === '/wisp' || reqPath === '/api/gamesv7/wisp/ping') {
+      return relayToBokitCord(() => {
+        const isHttps = req.headers['x-forwarded-proto'] === 'https';
+        sendJson(req, res, 200, {
+          status: 'online',
+          service: 'Games V7 Proxy & Wisp Gateway',
+          protocol: 'http-gateway+wisp',
+          wispUrl: `${isHttps ? 'wss' : 'ws'}://${req.headers.host || `localhost:${PORT}`}/wisp/`,
+          timestamp: new Date().toISOString(),
+          uptime: Math.round(process.uptime()),
+        });
       });
     }
 
     if (
+      reqPath.startsWith('/api/gamesv7/proxy') ||
       reqPath.startsWith('/browser/gateway') ||
       reqPath.startsWith('/proxy/gateway') ||
       reqPath.startsWith('/api/proxy')
     ) {
-      return proxyGateway.handleProxyRequest(req, res, '/browser/gateway?url=');
+      return relayToBokitCord(() => {
+        proxyGateway.handleProxyRequest(req, res, '/api/gamesv7/proxy?url=');
+      });
     }
 
     // =========================================================================
